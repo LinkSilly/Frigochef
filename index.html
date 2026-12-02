@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="fr" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FrigoChef - Générateur de Recettes Anti-Gaspi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sage: {
+                            50: '#f4f7f4',
+                            100: '#e5ece5',
+                            500: '#728c72',
+                            600: '#5c735c',
+                            700: '#485c48',
+                        },
+                        cream: {
+                            50: '#fdfbf7',
+                            100: '#f7f2e6',
+                            200: '#eee4cc',
+                        },
+                        terracotta: {
+                            50: '#fdf4f0',
+                            100: '#fbe4dc',
+                            500: '#d97757',
+                            600: '#c45e3d',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-cream-50 text-stone-800 font-sans antialiased min-h-full flex flex-col selection:bg-sage-500 selection:text-white">
+
+    <!-- En-tête -->
+    <header class="bg-white/80 backdrop-blur-md border-b border-cream-200 sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-sage-500 flex items-center justify-center text-white shadow-md shadow-sage-500/20">
+                    <i class="fa-solid fa-utensils text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-stone-900 flex items-center gap-2">
+                        FrigoChef <span class="text-xs bg-sage-100 text-sage-700 px-2 py-0.5 rounded-full font-medium">Anti-Gaspi</span>
+                    </h1>
+                    <p class="text-xs text-stone-500">Cuisinez malin avec ce qu'il vous reste</p>
+                </div>
+            </div>
+
+            <!-- Boutons Header & Clé API -->
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <button onclick="openApiKeyModal()" class="text-xs font-medium px-3 py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-stone-700 transition-colors flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-key text-sage-600"></i>
+                    <span id="api-status-text">Mode Local / Clé API</span>
+                </button>
+                <button onclick="openFavoritesModal()" class="text-xs font-medium px-3.5 py-2 rounded-xl bg-sage-50 hover:bg-sage-100 text-sage-700 transition-colors flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-heart text-terracotta-500"></i>
+                    <span>Favoris</span>
+                    <span id="fav-badge" class="bg-terracotta-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold hidden">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenu Principal -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 space-y-8">
+
+        <!-- Carte de saisie des ingrédients -->
+        <section class="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-cream-200 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-32 h-32 bg-sage-50 rounded-bl-full -z-10 opacity-60"></div>
+            
+            <div class="space-y-4">
+                <div class="space-y-1">
+                    <h2 class="text-lg font-bold text-stone-900">Qu'y a-t-il dans votre frigo aujourd'hui ?</h2>
+                    <p class="text-sm text-stone-500">Ajoutez vos ingrédients un par un ou piochez dans nos suggestions rapides.</p>
+                </div>
+
+                <!-- Input d'ajout -->
+                <div class="flex gap-2">
+                    <div class="relative flex-grow">
+                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-stone-400">
+                            <i class="fa-solid fa-basket-shopping"></i>
+                        </span>
+                        <input 
+                            type="text" 
+                            id="ingredient-input" 
+                            placeholder="Ex: tomates, œufs, courgettes, reste de riz..." 
+                            class="w-full pl-11 pr-4 py-3 bg-cream-50 border border-cream-200 rounded-2xl text-stone-800 placeholder-stone-400 text-sm focus:outline-none focus:ring-2 focus:ring-sage-500 transition-all"
+                            onkeypress="handleKeyPress(event)"
+                        >
+                    </div>
+                    <button 
+                        type="button" 
+                        onclick="addIngredientFromInput()" 
+                        class="bg-sage-500 hover:bg-sage-600 text-white px-6 py-3 rounded-2xl font-medium text-sm transition-colors shadow-md shadow-sage-500/20 flex items-center gap-2 shrink-0 cursor-pointer"
+                    >
+                        <i class="fa-solid fa-plus"></i>
+                        <span class="hidden sm:inline">Ajouter</span>
+                    </button>
+                </div>
+
+                <!-- Suggestions rapides -->
+                <div class="space-y-2 pt-2">
+                    <span class="text-xs font-semibold text-stone-400 uppercase tracking-wider">Suggestions rapides :</span>
+                    <div id="quick-suggestions" class="flex flex-wrap gap-2">
+                        <!-- Généré en JS -->
+                    </div>
+                </div>
+
+                <!-- Liste des ingrédients sélectionnés -->
+                <div class="pt-4 border-t border-cream-100 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-stone-600 uppercase tracking-wider">Ingrédients sélectionnés :</span>
+                        <button onclick="clearAllIngredients()" id="clear-btn" class="text-xs text-terracotta-600 hover:text-terracotta-700 font-medium hidden cursor-pointer">
+                            Tout effacer
+                        </button>
+                    </div>
+                    <div id="selected-ingredients-container" class="flex flex-wrap gap-2 min-h-[44px] items-center p-2 bg-cream-50/50 rounded-2xl border border-dashed border-cream-200">
+                        <p id="empty-ingredients-hint" class="text-xs text-stone-400 italic px-2">Aucun ingrédient pour l'instant. Ajoutez-en un ci-dessus !</p>
+                    </div>
+                </div>
+
+                <!-- Options & Filtres avancés -->
+                <div class="pt-4 border-t border-cream-100 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <!-- Régime -->
+                        <div class="space-y-1">
+                            <label for="filter-diet" class="block text-xs font-medium text-stone-500">Régime alimentaire</label>
+                            <select id="filter-diet" class="w-full bg-cream-50 border border-cream-200 rounded-xl px-3.5 py-2.5 text-sm text-stone-700 focus:outline-none focus:ring-2 focus:ring-sage-500">
+                                <option value="Tout">Tout (Sans restriction)</option>
+                                <option value="Végétarien">Végétarien</option>
+                                <option value="Sans gluten">Sans gluten</option>
+                            </select>
+                        </div>
+
+                        <!-- Temps max -->
+                        <div class="space-y-1">
+                            <label for="filter-time" class="block text-xs font-medium text-stone-500">Temps de préparation max</label>
+                            <select id="filter-time" class="w-full bg-cream-50 border border-cream-200 rounded-xl px-3.5 py-2.5 text-sm text-stone-700 focus:outline-none focus:ring-2 focus:ring-sage-500">
+                                <option value="Peu importe">Peu importe</option>
+                                <option value="< 15 min">Express (&lt; 15 min)</option>
+                                <option value="< 30 min">Rapide (&lt; 30 min)</option>
+                            </select>
+                        </div>
+
+                        <!-- Type de plat -->
+                        <div class="space-y-1">
+                            <label for="filter-type" class="block text-xs font-medium text-stone-500">Type de plat</label>
+                            <select id="filter-type" class="w-full bg-cream-50 border border-cream-200 rounded-xl px-3.5 py-2.5 text-sm text-stone-700 focus:outline-none focus:ring-2 focus:ring-sage-500">
+                                <option value="Plat">Plat principal</option>
+                                <option value="Entrée">Entrée</option>
+                                <option value="Dessert">Dessert</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Option Source Marmiton -->
+                    <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-terracotta-50/70 border border-terracotta-100 rounded-2xl px-4 py-3">
+                        <label for="marmiton-mode" class="flex items-center gap-2.5 cursor-pointer select-none">
+                            <input type="checkbox" id="marmiton-mode" checked class="w-4 h-4 accent-terracotta-500 rounded cursor-pointer">
+                            <span class="text-sm font-medium text-stone-800">
+                                S'inspirer des classiques <strong class="text-terracotta-600">Marmiton.org</strong>
+                            </span>
+                        </label>
+                        <button type="button" onclick="searchDirectOnMarmiton()" class="text-xs font-semibold text-terracotta-600 hover:text-terracotta-700 flex items-center gap-1 self-start sm:self-auto cursor-pointer">
+                            <span>Ouvrir la recherche sur Marmiton</span>
+                            <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Message d'erreur -->
+                <div id="error-box" class="hidden bg-terracotta-50 border border-terracotta-100 text-terracotta-700 px-4 py-3 rounded-2xl text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation shrink-0"></i>
+                    <span id="error-message">Message d'erreur</span>
+                </div>
+
+                <!-- Bouton Générer -->
+                <button 
+                    type="button" 
+                    id="generate-btn" 
+                    onclick="findRecipes()" 
+                    class="w-full py-4 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-semibold text-base transition-all shadow-lg shadow-stone-900/10 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                    <i class="fa-solid fa-wand-magic-sparkles text-terracotta-400"></i>
+                    <span>Générer mes recettes anti-gaspi</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- État de chargement -->
+        <div id="loading-state" class="hidden py-16 text-center space-y-4">
+            <div class="inline-block relative w-16 h-16">
+                <div class="absolute inset-0 rounded-full border-4 border-sage-100"></div>
+                <div class="absolute inset-0 rounded-full border-4 border-sage-500 border-t-transparent animate-spin"></div>
+            </div>
+            <div class="space-y-1">
+                <h3 class="font-bold text-stone-800">Le chef élabore vos recettes...</h3>
+                <p class="text-xs text-stone-500">Mélange de créativité anti-gaspi et d'inspiration gourmande</p>
+            </div>
+        </div>
+
+        <!-- Section Résultats -->
+        <section id="results-section" class="hidden space-y-6">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xl font-bold text-stone-900 flex items-center gap-2">
+                    <span>Recettes sur-mesure</span>
+                    <span class="text-xs bg-sage-100 text-sage-700 px-2.5 py-0.5 rounded-full font-semibold">3 propositions</span>
+                </h3>
+                <button onclick="findRecipes()" class="text-xs font-semibold text-sage-600 hover:text-sage-700 flex items-center gap-1 cursor-pointer">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span>Relancer d'autres idées</span>
+                </button>
+            </div>
+
+            <!-- Grille des recettes -->
+            <div id="recipes-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Rempli en JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Pied de page -->
+    <footer class="mt-auto border-t border-cream-200 py-6 text-center text-xs text-stone-400">
+        <p>FrigoChef • Conçu pour cuisiner malin et réduire le gaspillage alimentaire.</p>
+    </footer>
+
+    <!-- Modale de Recette Détaillée -->
+    <div id="recipe-modal" class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-cream-200 transform transition-all">
+            <!-- Entête modale -->
+            <div class="p-6 border-b border-cream-100 flex items-start justify-between sticky top-0 bg-white/95 backdrop-blur z-10">
+                <div class="space-y-1 pr-4">
+                    <span id="modal-category" class="text-xs font-semibold uppercase tracking-wider text-sage-600">Recette anti-gaspi</span>
+                    <h3 id="modal-title" class="text-lg sm:text-xl font-bold text-stone-900">Titre de la recette</h3>
+                </div>
+                <button onclick="closeModal()" class="w-9 h-9 rounded-full bg-cream-100 hover:bg-cream-200 flex items-center justify-center text-stone-600 transition-colors shrink-0 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Corps modale -->
+            <div class="p-6 space-y-6">
+                <p id="modal-description" class="text-sm text-stone-600 leading-relaxed">Description...</p>
+
+                <!-- Infos clés -->
+                <div class="flex flex-wrap gap-4 py-3 px-4 bg-cream-50 rounded-2xl text-xs font-medium text-stone-700">
+                    <div id="modal-time" class="flex items-center gap-1.5"><i class="fa-regular fa-clock text-sage-600"></i>15 min</div>
+                    <div id="modal-difficulty" class="flex items-center gap-1.5"><i class="fa-solid fa-signal text-sage-600"></i>Facile</div>
+                </div>
+
+                <!-- Ingrédients utilisés / manquants -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-2 bg-sage-50/50 p-4 rounded-2xl border border-sage-100">
+                        <h4 class="text-xs font-bold text-sage-800 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-check text-sage-600"></i> Dans votre frigo
+                        </h4>
+                        <ul id="modal-used-list" class="text-xs text-stone-700 space-y-1"></ul>
+                    </div>
+                    <div class="space-y-2 bg-cream-50 p-4 rounded-2xl border border-cream-200">
+                        <h4 class="text-xs font-bold text-stone-700 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus text-stone-500"></i> Placard / Compléments
+                        </h4>
+                        <ul id="modal-missing-list" class="text-xs text-stone-600 space-y-1"></ul>
+                    </div>
+                </div>
+
+                <!-- Étapes de préparation -->
+                <div class="space-y-3">
+                    <h4 class="text-sm font-bold text-stone-900 flex items-center gap-2">
+                        <i class="fa-solid fa-hat-chef text-sage-600"></i> Étapes de préparation
+                    </h4>
+                    <ol id="modal-steps-list" class="space-y-3 text-xs sm:text-sm text-stone-700"></ol>
+                </div>
+
+                <!-- Astuce du chef -->
+                <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-1">
+                    <h4 class="text-xs font-bold text-amber-800 uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-lightbulb text-amber-500"></i> L'astuce anti-gaspi du chef
+                    </h4>
+                    <p id="modal-tip" class="text-xs text-amber-900 italic">Astuce...</p>
+                </div>
+            </div>
+
+            <!-- Pied de la modale -->
+            <div class="bg-cream-50 px-6 py-4 border-t border-cream-200 flex flex-wrap items-center justify-between gap-2">
+                <button id="modal-fav-btn" class="px-4 py-2 rounded-xl text-sm font-medium border transition-all flex items-center gap-2 cursor-pointer">
+                    <i class="fa-regular fa-heart"></i>
+                    <span>Ajouter aux favoris</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <a id="modal-marmiton-link" href="https://www.marmiton.org" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl text-sm font-medium bg-terracotta-500 hover:bg-terracotta-600 text-white transition-colors flex items-center gap-1.5">
+                        <span>Voir sur Marmiton</span>
+                        <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                    </a>
+                    <button onclick="closeModal()" class="bg-stone-800 hover:bg-stone-900 text-white px-5 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer">
+                        Fermer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale des Favoris -->
+    <div id="favorites-modal" class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-cream-200">
+            <div class="p-6 border-b border-cream-100 flex items-center justify-between sticky top-0 bg-white/95 backdrop-blur z-10">
+                <h3 class="text-lg font-bold text-stone-900 flex items-center gap-2">
+                    <i class="fa-solid fa-heart text-terracotta-500"></i>
+                    <span>Mes Recettes Favorites</span>
+                </h3>
+                <button onclick="closeFavoritesModal()" class="w-9 h-9 rounded-full bg-cream-100 hover:bg-cream-200 flex items-center justify-center text-stone-600 transition-colors cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-6">
+                <div id="favorites-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Rempli en JS -->
+                </div>
+                <div id="empty-favorites" class="text-center py-12 space-y-3">
+                    <div class="w-12 h-12 rounded-full bg-cream-100 flex items-center justify-center mx-auto text-stone-400">
+                        <i class="fa-regular fa-heart text-lg"></i>
+                    </div>
+                    <p class="text-sm text-stone-500">Vous n'avez pas encore enregistré de favoris.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Clé API / Mode Local -->
+    <div id="apikey-modal" class="fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-cream-200 p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-stone-900 flex items-center gap-2">
+                    <i class="fa-solid fa-key text-sage-600"></i>
+                    <span>Configuration de l'IA</span>
+                </h3>
+                <button onclick="closeApiKeyModal()" class="w-8 h-8 rounded-full bg-cream-100 hover:bg-cream-200 flex items-center justify-center text-stone-600 transition-colors cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-stone-600 leading-relaxed">
+                Par défaut, FrigoChef fonctionne avec son moteur intelligent local intégré (sans aucune configuration). Si vous possédez une clé API Gemini (Google AI Studio), vous pouvez l'entrer ici pour basculer sur l'intelligence artificielle en direct :
+            </p>
+            <div class="space-y-1">
+                <label for="apikey-input" class="block text-xs font-medium text-stone-500">Clé API Gemini (Optionnel)</label>
+                <input 
+                    type="password" 
+                    id="apikey-input" 
+                    placeholder="AIzaSy..." 
+                    class="w-full px-3.5 py-2.5 bg-cream-50 border border-cream-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sage-500"
+                >
+            </div>
+            <div class="flex gap-2 pt-2">
+                <button onclick="saveApiKey()" class="flex-1 py-2.5 bg-sage-500 hover:bg-sage-600 text-white rounded-xl text-sm font-medium transition-colors cursor-pointer">
+                    Enregistrer
+                </button>
+                <button onclick="clearApiKey()" class="px-4 py-2.5 bg-cream-100 hover:bg-cream-200 text-stone-700 rounded-xl text-sm font-medium transition-colors cursor-pointer">
+                    Mode Local
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de notification -->
+    <div id="toast" class="fixed bottom-6 right-6 z-50 transform translate-y-24 opacity-0 transition-all duration-300 bg-stone-900 text-white px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 text-xs font-medium">
+        <i class="fa-solid fa-circle-check text-sage-400"></i>
+        <span id="toast-message">Action réussie</span>
+    </div>
+
+    <!-- JavaScript Logique -->
+    <script>
+        // État de l'application
+        let selectedIngredients = [];
+        let currentRecipes = [];
+        let favoriteRecipes = [];
+        let userApiKey = localStorage.getItem('frigochef_api_key') || '';
+        let activeModalRecipeId = null;
+
+        const quickSuggestionsList = [
+            "Tomates", "Œufs", "Courgettes", "Riz", "Oignons", 
+            "Fromage râpé", "Poulet", "Pâtes", "Carottes", "Lait"
+        ];
+
+        // Initialisation au chargement
+        window.addEventListener('DOMContentLoaded', () => {
+            renderQuickSuggestions();
+            updateApiKeyStatus();
+            loadFavoritesFromStorage();
+        });
+
+        function renderQuickSuggestions() {
+            const container = document.getElementById('quick-suggestions');
+            if (!container) return;
+            container.innerHTML = quickSuggestionsList.map(item => `
+                <button 
+                    type="button" 
+                    onclick="addIngredient('${item}')"
+                    class="text-xs bg-cream-100 hover:bg-sage-100 hover:text-sage-700 text-stone-700 px-3 py-1.5 rounded-xl font-medium transition-colors flex items-center gap-1.5 border border-cream-200 cursor-pointer"
+                >
+                    <i class="fa-solid fa-plus text-[10px] text-stone-400"></i>
+                    <span>${item}</span>
+                </button>
+            `).join('');
+        }
+
+        function handleKeyPress(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addIngredientFromInput();
+            }
+        }
+
+        function addIngredientFromInput() {
+            const input = document.getElementById('ingredient-input');
+            if (!input) return;
+            const val = input.value.trim();
+            if (!val) return;
+
+            // Gérer les ajouts multiples séparés par des virgules
+            const items = val.split(',').map(i => i.trim()).filter(i => i.length > 0);
+            items.forEach(item => {
+                const capitalized = item.charAt(0).toUpperCase() + item.slice(1).toLowerCase();
+                if (!selectedIngredients.includes(capitalized)) {
+                    selectedIngredients.push(capitalized);
+                }
+            });
+
+            input.value = '';
+            renderSelectedIngredients();
+        }
+
+        function addIngredient(name) {
+            if (!selectedIngredients.includes(name)) {
+                selectedIngredients.push(name);
+                renderSelectedIngredients();
+            }
+        }
+
+        function removeIngredient(index) {
+            selectedIngredients.splice(index, 1);
+            renderSelectedIngredients();
+        }
+
+        function clearAllIngredients() {
+            selectedIngredients = [];
+            renderSelectedIngredients();
+        }
+
+        function renderSelectedIngredients() {
+            const container = document.getElementById('selected-ingredients-container');
+            const clearBtn = document.getElementById('clear-btn');
+            if (!container) return;
+
+            if (selectedIngredients.length === 0) {
+                if (clearBtn) clearBtn.classList.add('hidden');
+                container.innerHTML = '<p id="empty-ingredients-hint" class="text-xs text-stone-400 italic px-2">Aucun ingrédient pour l\'instant. Ajoutez-en un ci-dessus !</p>';
+                return;
+            }
+
+            if (clearBtn) clearBtn.classList.remove('hidden');
+
+            container.innerHTML = selectedIngredients.map((item, idx) => `
+                <span class="inline-flex items-center gap-1.5 bg-sage-50 text-sage-800 text-xs font-semibold px-3 py-1.5 rounded-xl border border-sage-100 shadow-xs animate-fadeIn">
+                    <span>${item}</span>
+                    <button type="button" onclick="removeIngredient(${idx})" class="text-sage-500 hover:text-terracotta-600 transition-colors cursor-pointer">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </span>
+            `).join('');
+        }
+
+        function showError(msg) {
+            const box = document.getElementById('error-box');
+            const text = document.getElementById('error-message');
+            if (text) text.textContent = msg;
+            if (box) box.classList.remove('hidden');
+        }
+
+        function hideError() {
+            const box = document.getElementById('error-box');
+            if (box) box.classList.add('hidden');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const text = document.getElementById('toast-message');
+            if (!toast || !text) return;
+            text.textContent = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        function buildMarmitonSearchUrl(queryTerms) {
+            const cleaned = queryTerms.trim().replace(/\s+/g, '-');
+            return `https://www.marmiton.org/recettes/recherche.aspx?aqt=${encodeURIComponent(cleaned)}`;
+        }
+
+        function searchDirectOnMarmiton() {
+            const inputEl = document.getElementById('ingredient-input');
+            if (inputEl && inputEl.value.trim()) {
+                addIngredientFromInput();
+            }
+
+            if (selectedIngredients.length === 0) {
+                showError("Ajoutez au moins un ingrédient pour lancer la recherche sur Marmiton !");
+                return;
+            }
+            const url = buildMarmitonSearchUrl(selectedIngredients.join(' '));
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        async function fetchWithRetry(url, options, retries = 3, delay = 1000) {
+            try {
+                const response = await fetch(url, options);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                return await response.json();
+            } catch (error) {
+                if (retries > 0) {
+                    await new Promise(res => setTimeout(res, delay));
+                    return fetchWithRetry(url, options, retries - 1, delay * 2);
+                }
+                throw error;
+            }
+        }
+
+        function generateSmartLocalRecipes(ingredients, diet, maxTime, dishType, useMarmitonStyle = true) {
+            const main = ingredients[0] || "Légumes de saison";
+            const second = ingredients[1] || "Aromates du jardin";
+            const third = ingredients[2] || "Fromage affiné";
+            const allUsedFormatted = ingredients.map(i => `${i} (selon vos réserves)`);
+
+            const isExpress = maxTime === '< 15 min';
+            const isGlutenFree = diet === 'Sans gluten';
+            const marmitonPrefix = useMarmitonStyle ? 'Façon Marmiton : ' : '';
+
+            if (dishType === 'Dessert') {
+                return [
+                    {
+                        title: `${marmitonPrefix}Douceur poêlée minute aux ${main.toLowerCase()}`,
+                        description: `Une création sucrée rapide et réconfortante inspirée des recettes familiales Marmiton, mettant à l'honneur ${main.toLowerCase()}.`,
+                        prepTime: isExpress ? '12 min' : '15 min',
+                        difficulty: 'Très facile',
+                        usedIngredients: allUsedFormatted,
+                        missingIngredients: ['1 c. à soupe de sucre ou miel', '1 noix de beurre', '1 pincée de cannelle'],
+                        steps: [
+                            `Préparez et découpez soigneusement ${main.toLowerCase()} en morceaux réguliers.`,
+                            `Faites fondre une noisette de beurre dans une poêle chaude à feu moyen et ajoutez le sucre.`,
+                            `Incorporez vos ingrédients et faites-les revenir 6 à 8 minutes jusqu'à ce qu'ils soient fondants et dorés.`,
+                            `Dressez dans des coupelles et servez tiède.`
+                        ],
+                        chefTip: `Astuce : ajoutez quelques éclats de fruits secs ou un filet de jus de citron en fin de cuisson.`,
+                        marmitonUrl: buildMarmitonSearchUrl(`${main} dessert`)
+                    },
+                    {
+                        title: `${marmitonPrefix}Verrines gourmandes façon crumble aux ${main.toLowerCase()}`,
+                        description: `Un jeu de textures croustillant et fondant plébiscité pour sa simplicité et son côté anti-gaspi.`,
+                        prepTime: '15 min',
+                        difficulty: 'Facile',
+                        usedIngredients: allUsedFormatted,
+                        missingIngredients: [isGlutenFree ? 'Flocons sans gluten' : '3 biscuits secs émiettés', '1 c. à café de sucre'],
+                        steps: [
+                            `Coupez ${main.toLowerCase()} en petits dés et faites-les compoter rapidement à feu doux.`,
+                            `Émiettez grossièrement les biscuits pour créer une chapelure croustillante.`,
+                            `Montez vos verrines en alternant le fondant et le croustillant.`,
+                            `Servez immédiatement pour conserver tout le croquant.`
+                        ],
+                        chefTip: `Torréfiez la chapelure 2 minutes à la poêle à sec pour décupler ses arômes.`,
+                        marmitonUrl: buildMarmitonSearchUrl(`crumble ${main}`)
+                    },
+                    {
+                        title: `${marmitonPrefix}Gâteau rustique express à base de ${main.toLowerCase()}`,
+                        description: `Un grand classique moelleux et généreux qui transforme vos ingrédients en un dessert familial.`,
+                        prepTime: isExpress ? '15 min' : '25 min',
+                        difficulty: 'Facile',
+                        usedIngredients: allUsedFormatted,
+                        missingIngredients: [isGlutenFree ? '80g de farine de riz' : '80g de farine', '1 sachet de levure', '2 c. à soupe de sucre'],
+                        steps: [
+                            `Préchauffez votre four à 180°C.`,
+                            `Mélangez la farine, la levure et le sucre, puis incorporez ${ingredients.join(', ').toLowerCase()} en petits morceaux.`,
+                            `Versez dans un petit moule huilé et enfournez 15 à 20 minutes.`,
+                            `Laissez tiédir avant de démouler.`
+                        ],
+                        chefTip: `Ce gâteau se conserve très bien 48h dans une boîte hermétique.`,
+                        marmitonUrl: buildMarmitonSearchUrl(`gateau ${main}`)
+                    }
+                ];
+            }
+
+            if (dishType === 'Entrée') {
+                return [
+                    {
+                        title: `${marmitonPrefix}Tartines croustillantes : ${main} & ${second}`,
+                        description: `Une entrée fraîche et généreuse prête en quelques minutes, idéale pour sublimer ${main.toLowerCase()}.`,
+                        prepTime: '10 min',
+                        difficulty: 'Très facile',
+                        usedIngredients: allUsedFormatted,
+                        missingIngredients: [isGlutenFree ? 'Pain sans gluten' : '2 belles tranches de pain de campagne', 'Huile d\'olive', 'Poivre'],
+                        steps: [
+                            `Faites griller les tranches de pain avec un filet d'huile d'olive.`,
+                            `Émincez finement ${main.toLowerCase()}${ingredients[1] ? ' et ' + second.toLowerCase() : ''}.`,
+                            `Assaisonnez le mélange avec huile d'olive, sel, poivre et herbes.`,
+                            `Garnissez généreusement les tartines encore tièdes.`
+                        ],
+                        chefTip: `Frottez légèrement le pain grillé avec une gousse d'ail avant de le garnir.`,
+                        marmitonUrl: buildMarmitonSearchUrl(`tartine ${main} ${second}`)
+                    },
+                    {
+                        title: `${marmitonPrefix}Salade tiède du marché aux ${main.toLowerCase()}`,
+                        description: `L'alliance équilibrée du croquant et du fondant dans une entrée légère et pleine de caractère.`,
+                        prepTime: '12 min',
+                        difficulty: 'Très facile',
+                        usedIngredients: allUsedFormatted,
+                        missingIngredients: ['Huile d\'olive', 'Vinaigre ou citron', 'Moutarde'],
+                        steps: [
+                            `Préparez une vinaigrette express en émulsionnant la moutarde, le vinaigre et l'huile.`,
+                            `Saisissez rapidement ${main.toLowerCase()} à la poêle pendant 4 minutes.`,
+                            `Disposez les garnitures dans les assiettes, ajoutez ${main.toLowerCase()} et nappez de vinaigrette.`
+                        ],
+                        chefTip: `Ajoutez quelques graines de tournesol ou de sésame pour apporter du relief.`,
+                        marmitonUrl: buildMarmitonSearchUrl(`salade ${main}`)
+                    },
+                    {
+                        title: `${marmitonPrefix}Velouté express onctueux : ${main}`,
+                        description: `Une entrée douce, réconfortante et zéro déchet qui valorise 100% de vos ingrédients.`,
+                        prepTime: isExpress ? '15 min' : '20 min',
+                        difficulty: 'Facile',
+                        usedIngredients: allUsedFormatted,
+                        missingIngredients: ['Bouillon ou eau', 'Pincée de muscade ou cumin'],
+                        steps: [
+                            `Coupez ${ingredients.join(', ').toLowerCase()} en petits dés.`,
+                            `Faites-les revenir 3 minutes dans une casserole avec un filet d'huile d'olive.`,
+                            `Couvrez à hauteur avec le bouillon et laissez frémir 10 minutes.`,
+                            `Mixez finement jusqu'à obtenir une texture veloutée.`
+                        ],
+                        chefTip: `Conservez quelques petits morceaux dorés pour les déposer au centre de l'assiette.`,
+                        marmitonUrl: buildMarmitonSearchUrl(`veloute ${main}`)
+                    }
+                ];
+            }
+
+            // Plat principal par défaut
+            return [
+                {
+                    title: `${marmitonPrefix}Poêlée gourmande : ${main}${ingredients[1] ? ' & ' + second : ''}`,
+                    description: `Un classique de la cuisine quotidienne façon Marmiton où ${main.toLowerCase()} révèle tous ses arômes à la poêle.`,
+                    prepTime: isExpress ? '15 min' : '20 min',
+                    difficulty: 'Très facile',
+                    usedIngredients: allUsedFormatted,
+                    missingIngredients: ['Huile d\'olive', 'Herbes de Provence', 'Sel & poivre'],
+                    steps: [
+                        `Taillez ${ingredients.join(', ').toLowerCase()} en morceaux de taille homogène.`,
+                        `Faites chauffer un filet d'huile d'olive dans une poêle et saisissez ${main.toLowerCase()} pendant 4 minutes.`,
+                        `Ajoutez le reste des ingrédients, assaisonnez et poursuivez la cuisson 10 minutes.`,
+                        `Parsemez d'herbes et servez bien chaud.`
+                    ],
+                    chefTip: `Déglacez la poêle avec une cuillère d'eau en fin de cuisson pour récupérer les sucs.`,
+                    marmitonUrl: buildMarmitonSearchUrl(`poelee ${main} ${second}`)
+                },
+                {
+                    title: `${marmitonPrefix}Gratin fondant anti-gaspi au ${third.toLowerCase()}`,
+                    description: `Une recette réconfortante et dorée au four qui marie harmonieusement vos ingrédients.`,
+                    prepTime: isExpress ? '15 min' : '25 min',
+                    difficulty: 'Facile',
+                    usedIngredients: allUsedFormatted,
+                    missingIngredients: ['Noix de beurre', 'Muscade', 'Poivre'],
+                    steps: [
+                        `Préchauffez le four à 200°C.`,
+                        `Faites précuire les ingrédients à la poêle pendant 5 minutes.`,
+                        `Disposez le tout dans un plat à gratin, assaisonnez et recouvrez de ${third.toLowerCase()}.`,
+                        `Enfournez 15 minutes jusqu'à obtenir une belle croûte dorée.`
+                    ],
+                    chefTip: `Mélangez un peu de chapelure sur le dessus pour un croustillant parfait.`,
+                    marmitonUrl: buildMarmitonSearchUrl(`gratin ${main} ${second}`)
+                },
+                {
+                    title: `${marmitonPrefix}Wok sauté minute (${ingredients.slice(0, 2).join(' & ')})`,
+                    description: `Une cuisson vive qui préserve le croquant et le goût naturel de vos produits frais en un temps record.`,
+                    prepTime: '12 min',
+                    difficulty: 'Très facile',
+                    usedIngredients: allUsedFormatted,
+                    missingIngredients: ['Huile neutre', 'Sauce soja', 'Ail en poudre'],
+                    steps: [
+                        `Émincez finement ${ingredients.join(', ').toLowerCase()} en lamelles.`,
+                        `Faites chauffer votre poêle à feu très vif avec l'huile.`,
+                        `Jetez-y les ingrédients et faites sauter sans cesse pendant 5 minutes.`,
+                        `Ajoutez un trait de sauce soja hors du feu et dégustez aussitôt.`
+                    ],
+                    chefTip: `Gardez un feu très vif pour saisir les ingrédients sans qu'ils ne rendent d'eau.`,
+                    marmitonUrl: buildMarmitonSearchUrl(`wok ${main}`)
+                }
+            ];
+        }
+
+        async function findRecipes() {
+            const inputEl = document.getElementById('ingredient-input');
+            if (inputEl && inputEl.value.trim()) {
+                addIngredientFromInput();
+            }
+
+            if (selectedIngredients.length === 0) {
+                showError("Veuillez saisir ou sélectionner au moins un ingrédient de votre frigo !");
+                return;
+            }
+
+            hideError();
+            
+            const diet = document.getElementById('filter-diet').value;
+            const maxTime = document.getElementById('filter-time').value;
+            const dishType = document.getElementById('filter-type').value;
+            const useMarmiton = document.getElementById('marmiton-mode').checked;
+
+            const generateBtn = document.getElementById('generate-btn');
+            const loadingState = document.getElementById('loading-state');
+            const resultsSection = document.getElementById('results-section');
+            
+            if (generateBtn) {
+                generateBtn.disabled = true;
+                generateBtn.classList.add('opacity-60', 'cursor-not-allowed');
+            }
+            if (resultsSection) resultsSection.classList.add('hidden');
+            if (loadingState) loadingState.classList.remove('hidden');
+
+            try {
+                let recipes = [];
+
+                if (userApiKey) {
+                    const systemInstruction = `Tu es FrigoChef, un chef cuisinier français spécialiste de la cuisine anti-gaspi.
+${useMarmiton ? "IMPORTANT : Base-toi sur de vraies recettes populaires du site Marmiton.org." : "Propose 3 recettes créatives."}
+Règles :
+1. Utilise les ingrédients du frigo.
+2. Respecte les filtres (régime, temps, type de plat).
+3. Fournis une marmitonUrl valide.
+4. Réponds uniquement en JSON valide (tableau de 3 objets).`;
+
+                    const userQuery = `Ingrédients : ${selectedIngredients.join(', ')}. Régime : ${diet}, Temps max : ${maxTime}, Type : ${dishType}.`;
+
+                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${userApiKey}`;
+                    const payload = {
+                        contents: [{ parts: [{ text: userQuery }] }],
+                        tools: useMarmiton ? [{ "google_search": {} }] : undefined,
+                        systemInstruction: { parts: [{ text: systemInstruction }] },
+                        generationConfig: {
+                            responseMimeType: "application/json",
+                            responseSchema: {
+                                type: "ARRAY",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        title: { type: "STRING" },
+                                        description: { type: "STRING" },
+                                        prepTime: { type: "STRING" },
+                                        difficulty: { type: "STRING" },
+                                        usedIngredients: { type: "ARRAY", items: { type: "STRING" } },
+                                        missingIngredients: { type: "ARRAY", items: { type: "STRING" } },
+                                        steps: { type: "ARRAY", items: { type: "STRING" } },
+                                        chefTip: { type: "STRING" },
+                                        marmitonUrl: { type: "STRING" }
+                                    },
+                                    required: ["title", "description", "prepTime", "difficulty", "usedIngredients", "missingIngredients", "steps", "chefTip", "marmitonUrl"]
+                                }
+                            }
+                        }
+                    };
+
+                    const data = await fetchWithRetry(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (!rawText) throw new Error("Réponse vide de l'IA.");
+                    recipes = JSON.parse(rawText);
+                } else {
+                    await new Promise(res => setTimeout(res, 600));
+                    recipes = generateSmartLocalRecipes(selectedIngredients, diet, maxTime, dishType, useMarmiton);
+                }
+
+                currentRecipes = recipes.map((r, idx) => ({
+                    ...r,
+                    id: 'recipe_' + Date.now() + '_' + idx,
+                    marmitonUrl: r.marmitonUrl || buildMarmitonSearchUrl(r.title)
+                }));
+
+                renderRecipeCards(currentRecipes, 'recipes-grid');
+                if (loadingState) loadingState.classList.add('hidden');
+                if (resultsSection) {
+                    resultsSection.classList.remove('hidden');
+                    resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+
+            } catch (error) {
+                console.warn("Erreur API, bascule mode local:", error);
+                const fallbackRecipes = generateSmartLocalRecipes(selectedIngredients, diet, maxTime, dishType, useMarmiton);
+                currentRecipes = fallbackRecipes.map((r, idx) => ({
+                    ...r,
+                    id: 'recipe_' + Date.now() + '_' + idx,
+                    marmitonUrl: buildMarmitonSearchUrl(r.title)
+                }));
+                renderRecipeCards(currentRecipes, 'recipes-grid');
+                if (loadingState) loadingState.classList.add('hidden');
+                if (resultsSection) resultsSection.classList.remove('hidden');
+                showToast('Recettes générées via le mode intelligent local');
+            } finally {
+                if (generateBtn) {
+                    generateBtn.disabled = false;
+                    generateBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                }
+            }
+        }
+
+        function renderRecipeCards(recipes, containerId) {
+            const grid = document.getElementById(containerId);
+            if (!grid) return;
+
+            grid.innerHTML = recipes.map(recipe => {
+                const isFav = favoriteRecipes.some(f => f.id === recipe.id);
+                return `
+                    <article class="bg-white rounded-3xl p-6 border border-cream-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group">
+                        <div class="space-y-4">
+                            <div class="flex items-start justify-between gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-sage-600 bg-sage-50 px-2.5 py-1 rounded-xl">
+                                    ${recipe.prepTime} • ${recipe.difficulty}
+                                </span>
+                                <button 
+                                    onclick="toggleFavorite('${recipe.id}')" 
+                                    class="w-8 h-8 rounded-full bg-cream-50 hover:bg-cream-100 flex items-center justify-center text-stone-500 transition-colors cursor-pointer"
+                                    title="Favoris"
+                                >
+                                    <i class="${isFav ? 'fa-solid text-terracotta-500' : 'fa-regular'} fa-heart"></i>
+                                </button>
+                            </div>
+
+                            <div class="space-y-2">
+                                <h4 class="font-bold text-stone-900 group-hover:text-sage-700 transition-colors text-base leading-snug">
+                                    ${recipe.title}
+                                </h4>
+                                <p class="text-xs text-stone-500 line-clamp-2 leading-relaxed">
+                                    ${recipe.description}
+                                </p>
+                            </div>
+
+                            <div class="space-y-1.5 pt-2">
+                                <span class="text-[11px] font-semibold text-stone-400 uppercase tracking-wider">Ingrédients du frigo utilisés :</span>
+                                <div class="flex flex-wrap gap-1">
+                                    ${recipe.usedIngredients.slice(0, 3).map(i => `<span class="text-[11px] bg-cream-100 text-stone-700 px-2 py-0.5 rounded-lg">${i}</span>`).join('')}
+                                    ${recipe.usedIngredients.length > 3 ? `<span class="text-[11px] bg-cream-100 text-stone-500 px-1.5 py-0.5 rounded-lg">+${recipe.usedIngredients.length - 3}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-6 space-y-2">
+                            <button 
+                                onclick="openRecipeModal('${recipe.id}', '${containerId}')" 
+                                class="w-full py-2.5 px-4 rounded-xl bg-sage-50 hover:bg-sage-600 text-sage-700 hover:text-white font-medium text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                                <span>Voir la recette complète</span>
+                                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            </button>
+                            <a 
+                                href="${recipe.marmitonUrl}" 
+                                target="_blank" 
+                                rel="noopener noreferrer"
+                                class="w-full py-2 px-4 rounded-xl bg-terracotta-50 hover:bg-terracotta-100 text-terracotta-600 font-medium text-xs transition-colors flex items-center justify-center gap-1.5"
+                            >
+                                <span>Rechercher sur Marmiton.org</span>
+                                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                            </a>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // --- MODALE RECETTE ---
+        function openRecipeModal(recipeId, containerId) {
+            const list = containerId === 'favorites-grid' ? favoriteRecipes : currentRecipes;
+            const recipe = list.find(r => r.id === recipeId);
+            if (!recipe) return;
+
+            activeModalRecipeId = recipe.id;
+            document.getElementById('modal-title').textContent = recipe.title;
+            document.getElementById('modal-description').textContent = recipe.description;
+            document.getElementById('modal-time').innerHTML = `<i class="fa-regular fa-clock text-sage-600"></i>${recipe.prepTime}`;
+            document.getElementById('modal-difficulty').innerHTML = `<i class="fa-solid fa-signal text-sage-600"></i>${recipe.difficulty}`;
+            document.getElementById('modal-tip').textContent = recipe.chefTip;
+            document.getElementById('modal-marmiton-link').href = recipe.marmitonUrl;
+
+            document.getElementById('modal-used-list').innerHTML = recipe.usedIngredients.map(i => `<li class="flex items-center gap-1.5"><i class="fa-solid fa-check text-sage-600 text-[10px]"></i><span>${i}</span></li>`).join('');
+            document.getElementById('modal-missing-list').innerHTML = recipe.missingIngredients.map(i => `<li class="flex items-center gap-1.5"><i class="fa-solid fa-plus text-stone-400 text-[10px]"></i><span>${i}</span></li>`).join('');
+            document.getElementById('modal-steps-list').innerHTML = recipe.steps.map((s, idx) => `<li class="flex gap-3"><span class="font-bold text-sage-600 shrink-0">${idx + 1}.</span><span>${s}</span></li>`).join('');
+
+            updateModalFavButtonState();
+            document.getElementById('recipe-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('recipe-modal').classList.add('hidden');
+            activeModalRecipeId = null;
+        }
+
+        // --- FAVORIS ---
+        function toggleFavorite(recipeId) {
+            let recipe = currentRecipes.find(r => r.id === recipeId) || favoriteRecipes.find(r => r.id === recipeId);
+            if (!recipe) return;
+
+            const idx = favoriteRecipes.findIndex(f => f.id === recipeId);
+            if (idx > -1) {
+                favoriteRecipes.splice(idx, 1);
+                showToast("Retiré des favoris");
+            } else {
+                favoriteRecipes.push(recipe);
+                showToast("Ajouté aux favoris !");
+            }
+
+            saveFavoritesToStorage();
+            updateFavBadge();
+
+            if (currentRecipes.length > 0) renderRecipeCards(currentRecipes, 'recipes-grid');
+            if (!document.getElementById('favorites-modal').classList.contains('hidden')) {
+                renderFavoritesModal();
+            }
+            if (activeModalRecipeId === recipeId) {
+                updateModalFavButtonState();
+            }
+        }
+
+        function updateModalFavButtonState() {
+            const btn = document.getElementById('modal-fav-btn');
+            if (!btn) return;
+            const isFav = favoriteRecipes.some(f => f.id === activeModalRecipeId);
+            if (isFav) {
+                btn.className = "px-4 py-2 rounded-xl text-sm font-medium border border-terracotta-200 bg-terracotta-50 text-terracotta-600 transition-all flex items-center gap-2 cursor-pointer";
+                btn.innerHTML = `<i class="fa-solid fa-heart text-terracotta-500"></i><span>Dans vos favoris</span>`;
+            } else {
+                btn.className = "px-4 py-2 rounded-xl text-sm font-medium border border-cream-200 hover:bg-cream-100 text-stone-700 transition-all flex items-center gap-2 cursor-pointer";
+                btn.innerHTML = `<i class="fa-regular fa-heart"></i><span>Ajouter aux favoris</span>`;
+            }
+            btn.onclick = () => toggleFavorite(activeModalRecipeId);
+        }
+
+        function saveFavoritesToStorage() {
+            localStorage.setItem('frigochef_favorites', JSON.stringify(favoriteRecipes));
+        }
+
+        function loadFavoritesFromStorage() {
+            const saved = localStorage.getItem('frigochef_favorites');
+            if (saved) {
+                try { favoriteRecipes = JSON.parse(saved); } catch (e) { favoriteRecipes = []; }
+            }
+            updateFavBadge();
+        }
+
+        function updateFavBadge() {
+            const badge = document.getElementById('fav-badge');
+            if (!badge) return;
+            if (favoriteRecipes.length > 0) {
+                badge.textContent = favoriteRecipes.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function openFavoritesModal() {
+            renderFavoritesModal();
+            document.getElementById('favorites-modal').classList.remove('hidden');
+        }
+
+        function closeFavoritesModal() {
+            document.getElementById('favorites-modal').classList.add('hidden');
+        }
+
+        function renderFavoritesModal() {
+            const grid = document.getElementById('favorites-grid');
+            const empty = document.getElementById('empty-favorites');
+            if (!grid || !empty) return;
+
+            if (favoriteRecipes.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            empty.classList.add('hidden');
+            renderRecipeCards(favoriteRecipes, 'favorites-grid');
+        }
+
+        // --- CONFIG CLÉ API ---
+        function openApiKeyModal() {
+            const input = document.getElementById('apikey-input');
+            if (input) input.value = userApiKey;
+            document.getElementById('apikey-modal').classList.remove('hidden');
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById('apikey-modal').classList.add('hidden');
+        }
+
+        function saveApiKey() {
+            const input = document.getElementById('apikey-input');
+            const val = input ? input.value.trim() : '';
+            userApiKey = val;
+            if (val) {
+                localStorage.setItem('frigochef_api_key', val);
+                showToast("Clé API enregistrée avec succès !");
+            } else {
+                localStorage.removeItem('frigochef_api_key');
+                showToast("Passage en mode local (sans clé)");
+            }
+            updateApiKeyStatus();
+            closeApiKeyModal();
+        }
+
+        function clearApiKey() {
+            userApiKey = '';
+            localStorage.removeItem('frigochef_api_key');
+            const input = document.getElementById('apikey-input');
+            if (input) input.value = '';
+            updateApiKeyStatus();
+            closeApiKeyModal();
+            showToast("Mode local activé");
+        }
+
+        function updateApiKeyStatus() {
+            const statusText = document.getElementById('api-status-text');
+            if (!statusText) return;
+            if (userApiKey) {
+                statusText.textContent = "IA Gemini Active";
+                statusText.className = "text-xs font-bold text-sage-700";
+            } else {
+                statusText.textContent = "Mode Local Intelligent";
+                statusText.className = "text-xs font-medium text-stone-700";
+            }
+        }
+    </script>
+</body>
+</html>
